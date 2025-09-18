@@ -1,279 +1,92 @@
 <!doctype html>
 
-<html lang="bn">
+<html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Prompt Gallery — Live Demo</title>
-  <meta name="description" content="Prompt Gallery — submit, browse and like prompts. Static demo (localStorage)." />
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Prompt Gallery</title>
   <style>
-    :root{--bg:#0f1724;--card:#0b1220;--accent:#7c3aed;--muted:#94a3b8;--glass: rgba(255,255,255,0.03)}
-    html,body{height:100%;margin:0;font-family:Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;color:#e6eef8;background:linear-gradient(180deg,#071023 0%, #071428 50%, #02111a 100%)}
-    .container{max-width:1000px;margin:28px auto;padding:20px}
-    header{display:flex;gap:12px;align-items:center;justify-content:space-between}
-    h1{margin:0;font-size:20px}
-    .sub{color:var(--muted);font-size:13px}
-    .topbar{display:flex;gap:8px;align-items:center}
-    input[type=search]{padding:8px 12px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:var(--card);color:inherit}
-    button{background:var(--accent);border:0;padding:8px 12px;color:white;border-radius:8px;cursor:pointer}
-    .grid{display:grid;grid-template-columns:1fr 340px;gap:18px;margin-top:18px}
-    .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));padding:14px;border-radius:12px;border:1px solid rgba(255,255,255,0.03)}
-    .prompt{background:var(--glass);padding:12px;border-radius:10px;margin-top:10px}
-    .meta{display:flex;gap:8px;align-items:center;justify-content:space-between}
-    .tags{display:flex;gap:6px;flex-wrap:wrap}
-    .tag{font-size:12px;padding:6px 8px;border-radius:999px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.02)}
-    .like{display:inline-flex;align-items:center;gap:6px;padding:6px 8px;border-radius:999px;background:rgba(0,0,0,0.25);cursor:pointer}
-    form{display:flex;flex-direction:column;gap:8px}
-    textarea{min-height:90px;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:inherit}
-    label{font-size:13px;color:var(--muted)}
-    .small{font-size:13px;color:var(--muted)}
-    footer{margin-top:18px;color:var(--muted);font-size:13px;text-align:center}
-    .empty{color:var(--muted);padding:20px;text-align:center}
-    @media (max-width:900px){.grid{grid-template-columns:1fr;}
-      .container{padding:12px}
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #0f172a;
+      color: #f1f5f9;
+    }
+    header {
+      text-align: center;
+      padding: 20px;
+      background: #1e293b;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    h1 { margin: 0; font-size: 24px; }
+    .gallery {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 16px;
+      padding: 20px;
+      max-width: 1200px;
+      margin: auto;
+    }
+    .card {
+      background: #1e293b;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+      transition: transform 0.2s;
+      cursor: pointer;
+    }
+    .card:hover { transform: translateY(-5px); }
+    .card img {
+      width: 100%;
+      display: block;
+    }
+    .prompt {
+      padding: 12px;
+      font-size: 14px;
+      line-height: 1.4;
+      color: #cbd5e1;
+    }
+    footer {
+      text-align: center;
+      padding: 20px;
+      font-size: 14px;
+      color: #94a3b8;
     }
   </style>
 </head>
 <body>
-  <div class="container">
-    <header>
-      <div>
-        <h1>Prompt Gallery</h1>
-        <div class="sub">Submit, browse, and like prompts — demo uses localStorage (no backend).</div>
-      </div>
-      <div class="topbar">
-        <input id="search" type="search" placeholder="Search prompts or tags..." />
-        <select id="sort">
-          <option value="new">Newest</option>
-          <option value="popular">Trending</option>
-          <option value="alpha">A → Z</option>
-        </select>
-        <button id="exportBtn">Export JSON</button>
-        <button id="importBtn">Import</button>
-      </div>
-    </header><div class="grid">
-  <main>
-    <div class="card">
-      <div style="display:flex;justify-content:space-between;align-items:center">
-        <strong>All Prompts</strong>
-        <div class="small">Total: <span id="totalCount">0</span></div>
-      </div>
-
-      <div id="list" aria-live="polite"></div>
-
-      <div id="emptyState" class="empty" style="display:none">Kono prompt paoa jay nai. Tomar prothom prompt ta submit koro!</div>
-    </div>
-
-    <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
-      <button id="clearBtn" style="background:#ef4444">Clear All</button>
-      <button id="seedBtn" style="background:#10b981">Add Example Prompts</button>
-      <button id="copyBtn" style="background:#2563eb">Copy All Prompts</button>
-    </div>
-
-  </main>
-
-  <aside>
-    <div class="card">
-      <strong>Submit Prompt</strong>
-      <form id="promptForm">
-        <label>Title <input id="title" required placeholder="Prompt title" /></label>
-        <label>Author <input id="author" placeholder="Your name (optional)" /></label>
-        <label>Tags <input id="tags" placeholder="comma separated e.g. marketing, image" /></label>
-        <label>Prompt
-          <textarea id="promptText" required placeholder="Write the prompt here..."></textarea>
-        </label>
-        <div style="display:flex;gap:8px">
-          <button type="submit">Submit</button>
-          <button type="button" id="previewBtn" style="background:#6b7280">Preview</button>
-        </div>
-      </form>
-    </div>
-
-    <div class="card" style="margin-top:12px">
-      <strong>Trending</strong>
-      <div id="trendingList" class="small" style="margin-top:8px"></div>
-    </div>
-
-    <div class="card" style="margin-top:12px">
-      <strong>Import JSON</strong>
-      <input id="jsonFile" type="file" accept="application/json" />
-      <div class="small" style="margin-top:8px">You can import prompt JSON exported from this app.</div>
-    </div>
-  </aside>
-</div>
-
-<footer>Made with ❤️ — Copy this single file into a GitHub repo and deploy as a static site (Render Static Site).</footer>
-
-  </div>  <script>
-    // Prompt Gallery — Single-file static demo
-    // Data model: { id, title, author, prompt, tags:[], likes, createdAt }
-
-    const STORAGE_KEY = 'prompt-gallery:v1';
-    const listEl = document.getElementById('list');
-    const totalCount = document.getElementById('totalCount');
-    const trendingEl = document.getElementById('trendingList');
-    const emptyState = document.getElementById('emptyState');
-
-    function uid(){return Math.random().toString(36).slice(2,9)}
-
-    // load/save
-    function load(){
-      try{
-        const raw = localStorage.getItem(STORAGE_KEY);
-        return raw ? JSON.parse(raw) : [];
-      }catch(e){console.error(e);return []}
+  <header>
+    <h1>✨ Prompt Gallery ✨</h1>
+    <p>Click any picture to copy its prompt</p>
+  </header>  <main class="gallery" id="gallery"></main>  <footer>
+    Made with ❤️ — Update <code>gallery.json</code> to add more prompts
+  </footer>  <script>
+    async function loadGallery(){
+      try {
+        const res = await fetch('gallery.json');
+        const data = await res.json();
+        const gallery = document.getElementById('gallery');
+        gallery.innerHTML = '';
+        data.forEach(item => {
+          const card = document.createElement('div');
+          card.className = 'card';
+          card.innerHTML = `
+            <img src="${item.image}" alt="Prompt image">
+            <div class="prompt">${item.prompt}</div>
+          `;
+          card.addEventListener('click', ()=>{
+            navigator.clipboard.writeText(item.prompt).then(()=>{
+              alert('✅ Prompt copied!');
+            });
+          });
+          gallery.appendChild(card);
+        });
+      } catch (err) {
+        console.error('Failed to load gallery:', err);
+      }
     }
-    function save(arr){ localStorage.setItem(STORAGE_KEY, JSON.stringify(arr)); }
-
-    let prompts = load();
-
-    // render list
-    function render(){
-      const q = document.getElementById('search').value.trim().toLowerCase();
-      const sort = document.getElementById('sort').value;
-      let view = prompts.slice();
-      if(q){ view = view.filter(p=> (p.title+p.prompt+(p.tags||[]).join(' ')+ (p.author||'')).toLowerCase().includes(q)); }
-      if(sort==='new') view.sort((a,b)=> b.createdAt - a.createdAt);
-      if(sort==='popular') view.sort((a,b)=> b.likes - a.likes || b.createdAt - a.createdAt);
-      if(sort==='alpha') view.sort((a,b)=> a.title.localeCompare(b.title));
-
-      totalCount.textContent = view.length;
-      listEl.innerHTML = '';
-      if(view.length===0){ emptyState.style.display='block'; } else { emptyState.style.display='none'; }
-
-      view.forEach(p=>{
-        const el = document.createElement('div');
-        el.className = 'prompt';
-        el.innerHTML = `
-          <div style="display:flex;justify-content:space-between;align-items:flex-start">
-            <div>
-              <strong>${escapeHtml(p.title)}</strong>
-              <div class="small">by ${escapeHtml(p.author||'Anonymous')} • ${new Date(p.createdAt).toLocaleString()}</div>
-            </div>
-            <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px">
-              <div class="like" data-id="${p.id}">❤️ <span class="count">${p.likes}</span></div>
-              <div style="font-size:12px;color:var(--muted)">id: ${p.id}</div>
-            </div>
-          </div>
-          <div style="margin-top:8px">${nl2br(escapeHtml(p.prompt))}</div>
-          <div class="meta" style="margin-top:8px">
-            <div class="tags">${(p.tags||[]).map(t=>`<div class="tag">${escapeHtml(t)}</div>`).join('')}</div>
-            <div style="display:flex;gap:8px">
-              <button class="copyPrompt" data-id="${p.id}">Copy</button>
-              <button class="delete" data-id="${p.id}" style="background:#ef4444">Delete</button>
-            </div>
-          </div>
-        `;
-        listEl.appendChild(el);
-      });
-
-      // attach handlers
-      document.querySelectorAll('.like').forEach(btn=>btn.onclick = likeHandler);
-      document.querySelectorAll('.delete').forEach(btn=>btn.onclick = deleteHandler);
-      document.querySelectorAll('.copyPrompt').forEach(btn=>btn.onclick = copyHandler);
-
-      renderTrending();
-    }
-
-    function likeHandler(e){
-      const id = this.dataset.id;
-      const idx = prompts.findIndex(p=>p.id===id); if(idx===-1) return;
-      prompts[idx].likes = (prompts[idx].likes||0)+1;
-      save(prompts); render();
-    }
-    function deleteHandler(e){
-      const id = this.dataset.id;
-      if(!confirm('Delete this prompt?')) return;
-      prompts = prompts.filter(p=>p.id!==id); save(prompts); render();
-    }
-    function copyHandler(e){
-      const id = this.dataset.id; const p = prompts.find(x=>x.id===id); if(!p) return;
-      navigator.clipboard.writeText(p.prompt).then(()=>alert('Prompt copied to clipboard'));
-    }
-
-    function renderTrending(){
-      const top = prompts.slice().sort((a,b)=>b.likes-a.likes).slice(0,5);
-      if(top.length===0){ trendingEl.innerHTML = '<div class="small">No trending yet — get some likes!</div>'; return; }
-      trendingEl.innerHTML = top.map(p=>`<div style="margin-bottom:6px"><strong>${escapeHtml(p.title)}</strong> <div class="small">${(p.likes||0)} ❤️</div></div>`).join('');
-    }
-
-    // form
-    document.getElementById('promptForm').onsubmit = function(e){
-      e.preventDefault();
-      const title = document.getElementById('title').value.trim()||'Untitled';
-      const author = document.getElementById('author').value.trim();
-      const tags = document.getElementById('tags').value.split(',').map(t=>t.trim()).filter(Boolean);
-      const promptText = document.getElementById('promptText').value.trim();
-      if(!promptText) return alert('Prompt empty');
-      const obj = { id: uid(), title, author, tags, prompt: promptText, likes:0, createdAt: Date.now() };
-      prompts.unshift(obj); save(prompts); this.reset(); render();
-    }
-
-    document.getElementById('previewBtn').onclick = ()=>{
-      const t = document.getElementById('title').value||'Preview';
-      const p = document.getElementById('promptText').value||'No prompt';
-      alert('Preview:\n\n'+t+'\n\n'+p.slice(0,1000));
-    }
-
-    document.getElementById('search').addEventListener('input', debounce(render,250));
-    document.getElementById('sort').addEventListener('change', render);
-
-    // seed examples
-    document.getElementById('seedBtn').onclick = ()=>{
-      const examples = [
-        {id:uid(),title:'Marketing ad copy',author:'System',tags:['marketing','ad'],prompt:'Write a short, punchy ad for a new coffee shop focusing on speed and quality.',likes:3,createdAt:Date.now()-100000},
-        {id:uid(),title:'Image prompt — cyberpunk',author:'System',tags:['image','midjourney'],prompt:'A neon-lit street market in a rainy cyberpunk city, ultra-detailed, cinematic, 4k',likes:7,createdAt:Date.now()-500000},
-        {id:uid(),title:'Blog outline',author:'System',tags:['writing','blog'],prompt:'Create a 7-point outline for a blog post about productivity hacks for remote workers.',likes:2,createdAt:Date.now()-200000}
-      ];
-      prompts = examples.concat(prompts); save(prompts); render();
-    }
-
-    // clear
-    document.getElementById('clearBtn').onclick = ()=>{ if(!confirm('Clear all prompts?'))return; prompts=[]; save(prompts); render(); }
-
-    // export
-    document.getElementById('exportBtn').onclick = ()=>{
-      const blob = new Blob([JSON.stringify(prompts,null,2)],{type:'application/json'});
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a'); a.href=url; a.download='prompt-gallery-export.json'; a.click(); URL.revokeObjectURL(url);
-    }
-
-    document.getElementById('copyBtn').onclick = ()=>{ navigator.clipboard.writeText(JSON.stringify(prompts,null,2)).then(()=>alert('All prompts copied to clipboard!')) }
-
-    // import by file input
-    document.getElementById('jsonFile').addEventListener('change', async (e)=>{
-      const f = e.target.files[0]; if(!f) return;
-      try{
-        const txt = await f.text(); const data = JSON.parse(txt);
-        if(!Array.isArray(data)) return alert('Invalid format');
-        // merge while avoiding id collisions
-        const existingIds = new Set(prompts.map(p=>p.id));
-        for(const item of data){ if(!item.id) item.id = uid(); while(existingIds.has(item.id)){ item.id = uid(); } existingIds.add(item.id); prompts.push(item); }
-        save(prompts); render();
-      }catch(err){ alert('Import failed: '+err.message) }
-    })
-
-    // import via button (paste JSON)
-    document.getElementById('importBtn').onclick = ()=>{
-      const txt = prompt('Paste JSON exported from this app:'); if(!txt) return; try{ const data = JSON.parse(txt); if(!Array.isArray(data)) return alert('Invalid format'); prompts = prompts.concat(data); save(prompts); render(); }catch(e){alert('Invalid JSON')}
-    }
-
-    // file export / copy helpers
-    function escapeHtml(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
-    function nl2br(s){ return escapeHtml(s).replace(/\n/g,'<br/>') }
-    function debounce(fn,ms){ let t; return (...a)=>{ clearTimeout(t); t=setTimeout(()=>fn(...a),ms) } }
-
-    // delete individual prompt by id function used above
-
-    // allow deleting with dataset: attach handler function for dynamic elements
-    function deleteHandler(e){
-      const id = this.dataset.id; if(!confirm('Delete this prompt?')) return; prompts = prompts.filter(p=>p.id!==id); save(prompts); render();
-    }
-
-    // initial render
-    render();
-
-    // simple instructions for GitHub + Render
-    console.log('Prompt Gallery ready — copy this file into index.html at your repo root and deploy as a static site on Render.');
+    loadGallery();
   </script></body>
 </html>
